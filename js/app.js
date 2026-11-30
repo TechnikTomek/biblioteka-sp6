@@ -6,7 +6,7 @@
 import { BOOKS, findBook, saveBooks, resetBooks } from "./books.js";
 
 export const MAX_RESERVATIONS = 3;
-export const MAX_LOANS = 5;
+export const MAX_LOANS = 3;
 export const LOAN_DAYS = 14;        // zwykłe książki
 export const LOAN_DAYS_LEKTURA = 21; // lektury
 export const RENEW_DAYS = 14;

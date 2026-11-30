@@ -26,8 +26,8 @@
     <nav class="site-nav" id="site-nav" aria-label="Główna nawigacja">
       <a href="index.html">Start</a>
       <a href="katalog.html">Katalog</a>
-      <a href="index.html#wydarzenia">Wydarzenia</a>
-      <a href="index.html#godziny">Godziny</a>
+      <a href="index.html#aktualnosci">Aktualności</a>
+      <a href="patron.html">Patron</a>
       <a href="index.html#faq">Pytania</a>
       <a href="index.html#kontakt">Kontakt</a>
       <div id="nav-auth"></div>
@@ -42,7 +42,8 @@
       <div class="stagger">
         <p class="eyebrow">Szkoła Podstawowa Nr 6</p>
         <h1>Biblioteka szkolna im.&nbsp;<span class="hl">Michała Elwiro Andriollego</span></h1>
-        <p class="lead">Miejsce dla ciekawych świata. Wypożyczaj lektury, odkrywaj nowości, rezerwuj książki online i przychodź na nasze wydarzenia.</p>
+        <p class="typer" aria-live="polite"><span id="typer-text"></span><span class="caret" aria-hidden="true"></span></p>
+        <p class="lead">Miejsce dla ciekawych świata. Wypożyczaj lektury, odkrywaj nowości, rezerwuj książki online i przychodź na nasze wydarzenia. Czekamy na każdego czytelnika – od pierwszoklasisty po ósmoklasistę.</p>
         <div class="actions">
           <a href="katalog.html" class="btn">Przeglądaj katalog →</a>
           <a href="logowanie.html" class="btn btn-ghost" id="hero-login">Zaloguj się</a>
@@ -62,6 +63,7 @@
       </svg>
     </div>
   </section>
+  <div class="ticker" aria-label="Ogłoszenia"><div class="ticker-track" id="ticker"></div></div>
 
   <div class="container">
     <div class="stats">
@@ -109,7 +111,23 @@
     </div>
   </section>
 
-  <section class="block alt">
+  <section class="block alt" id="jak">
+    <div class="container">
+      <div class="section-head center reveal" style="text-align:center">
+        <p class="eyebrow">Krok po kroku</p>
+        <h2 style="margin-inline:auto">Jak wypożyczyć książkę?</h2>
+        <p class="muted">To proste! Cała droga od wyszukania do przeczytania zajmuje tylko chwilę.</p>
+      </div>
+      <div class="steps reveal">
+        <div class="step"><div class="step-num">1</div><h3>Znajdź</h3><p>Wyszukaj książkę w <a href="katalog.html">katalogu</a> po tytule lub autorze albo wybierz ją z półki.</p></div>
+        <div class="step"><div class="step-num">2</div><h3>Zarezerwuj</h3><p>Zaloguj się i kliknij „Zarezerwuj”. Książka będzie na Ciebie czekać 5 dni roboczych.</p></div>
+        <div class="step"><div class="step-num">3</div><h3>Odbierz</h3><p>Przyjdź do biblioteki w godzinach otwarcia – bibliotekarz wyda Ci książkę.</p></div>
+        <div class="step"><div class="step-num">4</div><h3>Czytaj i oddaj</h3><p>Lektury masz na 21 dni, inne książki na 14. Termin możesz raz przedłużyć na swoim koncie.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
     <div class="container">
       <div class="section-head reveal">
         <p class="eyebrow">Oferta</p>
@@ -125,7 +143,7 @@
     </div>
   </section>
 
-  <section class="block" id="polecamy">
+  <section class="block alt" id="polecamy">
     <div class="container two-col">
       <div class="reveal left" id="week-cover" style="max-width:300px;justify-self:center;width:100%"></div>
       <div class="reveal right">
@@ -141,7 +159,29 @@
     </div>
   </section>
 
-  <section class="block alt">
+  <section class="block" id="aktualnosci">
+    <div class="container">
+      <div class="section-head reveal">
+        <p class="eyebrow">Co słychać?</p>
+        <h2>Aktualności</h2>
+        <p class="muted">Najnowsze wiadomości z biblioteki. Kliknij „Czytaj więcej”, aby rozwinąć wpis.</p>
+      </div>
+      <div class="news" id="news"></div>
+    </div>
+  </section>
+
+  <section class="block alt" id="cytaty">
+    <div class="container">
+      <div class="section-head center reveal" style="text-align:center"><p class="eyebrow">Cytaty z naszych półek</p></div>
+      <div class="reveal">
+        <span class="quote-mark center" aria-hidden="true">“</span>
+        <div class="quotes" id="quotes" aria-live="polite"></div>
+        <div class="quote-dots" id="quote-dots"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
     <div class="container">
       <div class="section-head reveal">
         <p class="eyebrow">Świeżo na półkach</p>
@@ -151,7 +191,29 @@
     </div>
   </section>
 
-  <section class="block" id="wydarzenia">
+  <section class="block alt" id="ciekawostki">
+    <div class="container">
+      <div class="section-head reveal">
+        <p class="eyebrow">Czy wiesz, że…?</p>
+        <h2>Ciekawostki o książkach</h2>
+        <p class="muted">Kliknij kartę, aby ją odwrócić i poznać odpowiedź.</p>
+      </div>
+      <div class="facts" id="facts"></div>
+    </div>
+  </section>
+
+  <section class="block" id="polecamy-klasy">
+    <div class="container">
+      <div class="section-head reveal">
+        <p class="eyebrow">Nie wiesz, co wybrać?</p>
+        <h2>Polecamy dla Twojej klasy</h2>
+      </div>
+      <div class="recs-tabs chips" id="recs-tabs" role="tablist"></div>
+      <div id="recs"></div>
+    </div>
+  </section>
+
+  <section class="block alt" id="wydarzenia">
     <div class="container two-col">
       <div class="reveal">
         <p class="eyebrow">Kalendarz</p>
@@ -163,7 +225,7 @@
     </div>
   </section>
 
-  <section class="block alt" id="godziny">
+  <section class="block" id="godziny">
     <div class="container two-col">
       <div class="reveal left">
         <p class="eyebrow">Zapraszamy</p>
@@ -177,12 +239,12 @@
         <h2>Michał Elwiro Andriolli</h2>
         <p><strong>Michał Elwiro Andriolli</strong> (1836–1893) – malarz, rysownik i jeden z najwybitniejszych polskich ilustratorów XIX wieku. Stworzył słynne ilustracje do <em>Pana Tadeusza</em> oraz utworów Elizy Orzeszkowej, Józefa Ignacego Kraszewskiego i Juliusza Słowackiego.</p>
         <p>Uważany jest za twórcę charakterystycznej drewnianej architektury letniskowej, nazywanej stylem <em>świdermajer</em>.</p>
-        <a class="btn btn-ghost btn-small" href="#" data-open-book="b01">Zobacz „Pana Tadeusza” w katalogu</a>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn btn-small" href="patron.html">Poznaj historię patrona →</a><a class="btn btn-ghost btn-small" href="#" data-open-book="b01">„Pan Tadeusz” w katalogu</a></div>
       </div>
     </div>
   </section>
 
-  <section class="block" id="regulamin">
+  <section class="block alt" id="regulamin">
     <div class="container two-col">
       <div class="reveal">
         <p class="eyebrow">Zasady</p>
@@ -191,7 +253,7 @@
       </div>
       <div class="accordion reveal" style="--d:.1s">
         <details open><summary>Kto może korzystać z biblioteki?</summary><div class="content">Uczniowie, nauczyciele i pracownicy szkoły oraz rodzice uczniów.</div></details>
-        <details><summary>Ile książek i na jak długo?</summary><div class="content">Jednorazowo do 3 książek na 2 tygodnie (lektury – na 3 tygodnie). Termin można przedłużyć, jeśli nikt inny nie czeka na książkę.</div></details>
+        <details><summary>Ile książek i na jak długo?</summary><div class="content">Jednorazowo do 3 książek. Lektury wypożyczamy na 3 tygodnie, pozostałe książki na 2 tygodnie. Termin można raz przedłużyć o 2 tygodnie, jeśli nikt inny nie czeka na książkę.</div></details>
         <details><summary>Jak działa rezerwacja online?</summary><div class="content">Po zalogowaniu kliknij „Zarezerwuj” w katalogu. Rezerwacja jest ważna 5 dni roboczych – po tym czasie książka wraca na półkę.</div></details>
         <details><summary>Co jeśli zgubię lub zniszczę książkę?</summary><div class="content">Należy ją odkupić lub zastąpić inną, wskazaną przez bibliotekarza.</div></details>
         <details><summary>Kiedy trzeba oddać książki?</summary><div class="content">Wszystkie książki należy zwrócić przed końcem roku szkolnego.</div></details>
@@ -199,7 +261,7 @@
     </div>
   </section>
 
-  <section class="block alt" id="faq">
+  <section class="block" id="faq">
     <div class="container">
       <div class="section-head center center reveal">
         <p class="eyebrow">FAQ</p>
@@ -209,8 +271,29 @@
         <div class="card lift reveal" style="--d:0s"><h3>Jak założyć konto?</h3><p class="muted">Kliknij „Zaloguj się” → „Rejestracja”. Możesz też wypróbować gotowe konto testowe.</p></div>
         <div class="card lift reveal" style="--d:.08s"><h3>Nie ma książki, której szukam</h3><p class="muted">Zapytaj bibliotekarza – zapiszemy propozycję do kolejnych zakupów.</p></div>
         <div class="card lift reveal" style="--d:.16s"><h3>Czy mogę czytać na miejscu?</h3><p class="muted">Tak! Czytelnia jest otwarta w godzinach pracy biblioteki.</p></div>
-        <div class="card lift reveal" style="--d:.24s"><h3>Jak anulować rezerwację?</h3><p class="muted">Wejdź w „Moje konto” i kliknij „Anuluj” przy wybranej książce.</p></div>
+        <div class="card lift reveal" style="--d:.24s"><h3>Jak anulować rezerwację?</h3><p class="muted">Wejdź w „Moje konto” → „Rezerwacje” i kliknij „Anuluj” przy wybranej książce.</p></div>
+        <div class="card lift reveal" style="--d:0s"><h3>Nie zdążę oddać książki</h3><p class="muted">Na koncie, w zakładce „Wypożyczenia”, kliknij „Prolonguj” – dostaniesz dodatkowe 14 dni.</p></div>
+        <div class="card lift reveal" style="--d:.08s"><h3>Czy rodzice mogą wypożyczać?</h3><p class="muted">Tak! Rodzice naszych uczniów są mile widziani w bibliotece.</p></div>
+        <div class="card lift reveal" style="--d:.16s"><h3>Ile książek mogę mieć?</h3><p class="muted">Jednocześnie do 3 wypożyczonych i 3 zarezerwowanych książek.</p></div>
+        <div class="card lift reveal" style="--d:.24s"><h3>Gdzie sprawdzę termin zwrotu?</h3><p class="muted">W „Moje konto” – przy każdej książce widać, ile dni zostało do zwrotu.</p></div>
       </div>
+    </div>
+  </section>
+
+  <section class="block alt" id="rodzice">
+    <div class="container two-col">
+      <div class="reveal left">
+        <p class="eyebrow">Dla rodziców</p>
+        <h2>Jak zachęcić dziecko do czytania?</h2>
+        <p class="muted">Kilka sprawdzonych sposobów, które pomagają polubić książki. Chętnie doradzimy też w bibliotece!</p>
+      </div>
+      <ul class="tips reveal right">
+        <li><span><strong>Czytajcie razem.</strong> Nawet 15 minut wspólnego czytania dziennie to świetny nawyk – także dla starszych dzieci.</span></li>
+        <li><span><strong>Pozwól wybierać.</strong> Komiks, książka o dinozaurach czy przygodówka – każda lektura się liczy.</span></li>
+        <li><span><strong>Rozmawiajcie o książkach.</strong> Zapytaj, co się wydarzyło i kto jest ulubionym bohaterem.</span></li>
+        <li><span><strong>Dawaj przykład.</strong> Dzieci chętniej czytają, gdy widzą czytających dorosłych.</span></li>
+        <li><span><strong>Odwiedzajcie bibliotekę.</strong> Wspólne wybieranie książek to dobra okazja do rozmowy.</span></li>
+      </ul>
     </div>
   </section>
 
@@ -236,10 +319,11 @@
       <div>
         <h4>Biblioteka SP nr 6</h4>
         <p>Szkoła Podstawowa Nr 6 im. Michała Elwiro Andriollego.<br>Czytamy, odkrywamy, rozmawiamy o książkach.</p>
+        <p style="font-family:var(--serif);font-style:italic">„Książka to przyjaciel, który nigdy nie zawodzi.”</p>
       </div>
       <div>
         <h4>Na skróty</h4>
-        <ul><li><a href="katalog.html">Katalog książek</a></li><li><a href="index.html#godziny">Godziny otwarcia</a></li><li><a href="index.html#regulamin">Regulamin</a></li><li><a href="konto.html">Moje konto</a></li></ul>
+        <ul><li><a href="katalog.html">Katalog książek</a></li><li><a href="index.html#jak">Jak wypożyczyć?</a></li><li><a href="index.html#godziny">Godziny otwarcia</a></li><li><a href="index.html#regulamin">Regulamin</a></li><li><a href="patron.html">Nasz patron</a></li><li><a href="index.html#rodzice">Dla rodziców</a></li><li><a href="konto.html">Moje konto</a></li></ul>
       </div>
       <div>
         <h4>Kontakt</h4>
@@ -258,6 +342,113 @@ import { userPromise, available, observeReveal, countUp, esc, fmtShort } from ".
 import { BOOKS } from "./js/books.js";
 import { bookCard, book3d, tiltFollow, wireBooks, makeCtx } from "./js/ui.js";
 import { initShelf } from "./js/shelf.js";
+
+// ---------- Napisy: maszyna do pisania ----------
+const PHRASES = [
+  "Tu zaczynają się przygody.",
+  "Lektura na jutro? Mamy ją!",
+  "Zarezerwuj online – odbierz w bibliotece.",
+  `${BOOKS.reduce((s, b) => s + b.copies, 0)} egzemplarzy czeka na Ciebie.`,
+  "Czytaj, odkrywaj, marz.",
+];
+(async function typer() {
+  const el = document.getElementById("typer-text");
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = PHRASES[0]; return; }
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  await wait(900);
+  for (let i = 0; ; i = (i + 1) % PHRASES.length) {
+    for (const ch of PHRASES[i]) { el.textContent += ch; await wait(45 + Math.random() * 40); }
+    await wait(2200);
+    while (el.textContent) { el.textContent = el.textContent.slice(0, -1); await wait(22); }
+    await wait(350);
+  }
+})();
+
+// ---------- Pasek ogłoszeń ----------
+const TICKER = [
+  "Nowe książki już na półkach – zajrzyj do katalogu",
+  "Rezerwuj online i odbieraj w ciągu 5 dni roboczych",
+  "Lektury wypożyczamy na 21 dni",
+  "Każde wypożyczenie możesz raz przedłużyć o 14 dni",
+  "Masz pomysł na zakup książki? Powiedz bibliotekarzowi!",
+  "Konkurs „Ilustracja jak u Andriollego” – prace do 15 stycznia",
+  "Czytelnia czynna w godzinach otwarcia biblioteki",
+];
+document.getElementById("ticker").innerHTML = [...TICKER, ...TICKER].map((t) => `<span>${t}</span>`).join("");
+
+// ---------- Aktualności ----------
+const NEWS = [
+  ["2026-11-28", "Nowości na półkach", "Do biblioteki trafiły nowe książki z kategorii „Popularne”.",
+    () => `Na półkach czekają m.in.: ${BOOKS.filter((b) => b.isNew).map((b) => `„${esc(b.title)}”`).join(", ")}. Nowości oznaczamy w katalogu etykietą – można je od razu rezerwować przez internet.`],
+  ["2026-11-20", "Konkurs: Ilustracja jak u Andriollego", "Narysuj scenę z ulubionej książki – tak jak robił to nasz patron.",
+    () => "Zapraszamy uczniów wszystkich klas. Prace w formacie A4 (dowolna technika) przynieś do biblioteki do 15 stycznia. Na najlepszych czekają nagrody książkowe, a wszystkie prace pokażemy na wystawie w szkole."],
+  ["2026-11-12", "Rezerwacje online już działają", "Książki można teraz rezerwować przez stronę biblioteki.",
+    () => "Wystarczy założyć konto (lub skorzystać z konta testowego), znaleźć książkę w katalogu i kliknąć „Zarezerwuj”. Na koncie widać też terminy zwrotu i można jednym kliknięciem przedłużyć wypożyczenie."],
+];
+document.getElementById("news").innerHTML = NEWS.map(([d, t, lead], i) => `<article class="card news-card reveal" style="--d:${i * 0.1}s"><div class="band"></div><div class="inner">
+  <span class="news-date">${new Date(d + "T12:00").toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric" })}</span>
+  <h3>${t}</h3><p class="muted" style="margin:0">${lead}</p>
+  <div class="more"><div><p style="margin:10px 0 0">${NEWS[i][3]()}</p></div></div>
+  <button class="toggle" type="button" aria-expanded="false">Czytaj więcej</button></div></article>`).join("");
+document.getElementById("news").addEventListener("click", (e) => {
+  const b = e.target.closest(".toggle"); if (!b) return;
+  const card = b.closest(".news-card"), open = card.classList.toggle("open");
+  b.setAttribute("aria-expanded", open); b.textContent = open ? "Zwiń" : "Czytaj więcej";
+});
+
+// ---------- Cytaty ----------
+const QUOTES = [
+  ["Litwo! Ojczyzno moja! ty jesteś jak zdrowie", "Adam Mickiewicz", "Pan Tadeusz", "b01"],
+  ["Dobrze widzi się tylko sercem. Najważniejsze jest niewidoczne dla oczu.", "Antoine de Saint-Exupéry", "Mały Książę", "b04"],
+  ["W pewnej norze ziemnej mieszkał sobie hobbit.", "J.R.R. Tolkien", "Hobbit, czyli tam i z powrotem", "b06"],
+  ["Niech się dzieje wola nieba, z nią się zawsze zgadzać trzeba.", "Aleksander Fredro", "Zemsta", "b13"],
+  ["Czytanie książek to najpiękniejsza zabawa, jaką sobie ludzkość wymyśliła.", "Wisława Szymborska", "", ""],
+];
+const qBox = document.getElementById("quotes"), qDots = document.getElementById("quote-dots");
+qBox.innerHTML = QUOTES.map(([q, a, t, id], i) => `<figure class="quote ${i === 0 ? "on" : ""}"><p>${q}</p><cite>— ${a}${t ? `, <a href="katalog.html?ksiazka=${id}">${t}</a>` : ""}</cite></figure>`).join("");
+qDots.innerHTML = QUOTES.map((_, i) => `<button type="button" aria-label="Cytat ${i + 1}" aria-current="${i === 0}"></button>`).join("");
+let qi = 0;
+const showQ = (n) => {
+  qi = (n + QUOTES.length) % QUOTES.length;
+  qBox.querySelectorAll(".quote").forEach((el, i) => el.classList.toggle("on", i === qi));
+  qDots.querySelectorAll("button").forEach((el, i) => el.setAttribute("aria-current", i === qi));
+};
+qDots.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { showQ([...qDots.children].indexOf(b)); restartQ(); } });
+let qTimer; const restartQ = () => { clearInterval(qTimer); qTimer = setInterval(() => showQ(qi + 1), 6000); };
+restartQ();
+
+// ---------- Ciekawostki ----------
+const FACTS = [
+  ["📜", "Ile ksiąg ma „Pan Tadeusz”?", "Dwanaście! Ostatnia, Księga XII, nosi tytuł „Kochajmy się!”."],
+  ["🎨", "Kto zilustrował „Pana Tadeusza”?", "Między innymi nasz patron – Michał Elwiro Andriolli. Jego ilustracje należą do najsłynniejszych w historii tej książki."],
+  ["🐉", "Jak powstał „Hobbit”?", "J.R.R. Tolkien wymyślał przygody Bilba dla swoich dzieci. Książka ukazała się w 1937 roku."],
+  ["🧸", "Czy Krzyś z „Kubusia Puchatka” istniał?", "Tak! To Christopher Robin Milne, syn autora. Jego pluszowe zabawki stały się bohaterami książki."],
+  ["🕯️", "Jak wydano „Kamienie na szaniec”?", "Książka ukazała się w 1943 roku konspiracyjnie – w okupowanej Warszawie, w tajemnicy przed Niemcami."],
+  ["🐕", "Czy pies Lampo był prawdziwy?", "Tak. Lampo naprawdę jeździł pociągami po Włoszech i mieszkał przy stacji kolejowej w Campiglia Marittima."],
+];
+document.getElementById("facts").innerHTML = FACTS.map(([e, q, a], i) => `<button class="fact reveal" style="--d:${(i % 3) * 0.08}s" type="button" aria-pressed="false">
+  <span class="fact-inner"><span class="fact-face fact-front"><span class="fact-emoji">${e}</span><span class="q">${q}</span><small>Kliknij, aby odwrócić ↻</small></span>
+  <span class="fact-face fact-back"><span>${a}</span><small>↻ wróć</small></span></span></button>`).join("");
+document.getElementById("facts").addEventListener("click", (e) => { const f = e.target.closest(".fact"); if (f) f.setAttribute("aria-pressed", f.getAttribute("aria-pressed") !== "true"); });
+
+// ---------- Polecamy dla klas ----------
+const RECS = {
+  "Klasy 1–3": ["Pierwsze samodzielne czytanie", "Krótkie rozdziały, dużo humoru i bohaterowie, których łatwo polubić. Idealne do czytania z rodzicami i pierwszych prób w pojedynkę.", ["b09", "b17", "b15"]],
+  "Klasy 4–6": ["Czas na wielkie przygody", "Podróże przez pustynię, magiczne szkoły i krainy za szafą. Te książki uczą odwagi, przyjaźni i odpowiedzialności.", ["b03", "b06", "b02"]],
+  "Klasy 7–8": ["Klasyka, którą warto znać", "Lektury, o których się rozmawia – także na egzaminie ósmoklasisty. Wzruszają, bawią i skłaniają do myślenia.", ["b04", "b05", "b13"]],
+};
+const recTabs = document.getElementById("recs-tabs"), recBox = document.getElementById("recs");
+let recKey = Object.keys(RECS)[0];
+function renderRecs() {
+  recTabs.innerHTML = Object.keys(RECS).map((k) => `<button class="chip" role="tab" aria-pressed="${k === recKey}" data-rec="${k}">${k}</button>`).join("");
+  const [h, p, ids] = RECS[recKey];
+  recBox.innerHTML = `<div class="rec-panel"><div><h3 style="font-size:1.6rem">${h}</h3><p class="muted">${p}</p>
+    <ul style="padding-left:1.1em">${ids.map((id) => { const b = BOOKS.find((x) => x.id === id); return b ? `<li><strong>${esc(b.title)}</strong> – ${esc(b.author)}</li>` : ""; }).join("")}</ul>
+    <a class="btn btn-small" href="katalog.html?kategoria=${BOOKS.find((x) => x.id === ids[0])?.category || ""}">Zobacz wszystkie lektury</a></div>
+    <div class="rec-books">${ids.map((id) => { const b = BOOKS.find((x) => x.id === id); return b ? `<div class="b3-stage" data-open="${b.id}" role="button" tabindex="0" aria-label="Szczegóły: ${esc(b.title)}">${book3d(b, { w: 120, h: 170, d: 22 })}</div>` : ""; }).join("")}</div></div>`;
+}
+recTabs.addEventListener("click", (e) => { const b = e.target.closest("[data-rec]"); if (b) { recKey = b.dataset.rec; renderRecs(); } });
+renderRecs();
 
 // Godziny otwarcia: [dzień tygodnia (1=pon), od, do]
 const HOURS = [[1, "7:45", "15:00"], [2, "7:45", "15:00"], [3, "8:00", "16:00"], [4, "7:45", "15:00"], [5, "7:45", "13:30"]];

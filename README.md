@@ -6,10 +6,11 @@ Nie wymaga serwera ani bazy danych.
 **Adres strony:** https://techniktomek.github.io/biblioteka-sp6/
 
 ## Co jest na stronie
-- **Start** – animowany nagłówek, liczniki, oferta, *książka tygodnia* (zmienia się co tydzień), nowości,
+- **Start** – nagłówek z pisanym na żywo hasłem, pasek ogłoszeń, interaktywna półka 3D, „Jak wypożyczyć?”, aktualności, cytaty, ciekawostki, polecane książki dla klas, porady dla rodziców, liczniki, oferta, *książka tygodnia* (zmienia się co tydzień), nowości,
   kalendarz wydarzeń, godziny otwarcia z informacją „teraz otwarte / zamknięte”, patron, regulamin, FAQ, kontakt.
 - **Katalog** – wyszukiwarka (skrót `/`), kategorie, sortowanie, „tylko dostępne”, ulubione, losowanie książki,
   okno ze szczegółami i opisem każdej książki.
+- **Patron** – historia Michała Elwiro Andriollego z osią czasu.
 - **Logowanie / rejestracja** – z gotowymi kontami testowymi.
 - **Moje konto** – rezerwacje z terminem odbioru, ulubione, limit rezerwacji; dla bibliotekarza panel
   wszystkich rezerwacji z wyszukiwarką, sortowaniem i statystykami.
@@ -34,6 +35,17 @@ Na stronie logowania wystarczy kliknąć kafelek konta testowego.
 3. Po 1–2 minutach strona działa pod adresem podanym wyżej. Każdy push na `main` ją aktualizuje.
 
 ## Edycja treści
-- Książki: `js/books.js`
-- Godziny otwarcia i wydarzenia: tablice `HOURS` i `EVENTS` na dole `index.html`
-- Kontakt: `index.html` (sekcja „Kontakt”) i stopka w każdej stronie – wpisz adres, telefon i e-mail.
+Wszystkie teksty są w plikach HTML – można je zmieniać w zwykłym edytorze (także bezpośrednio na GitHubie).
+
+| Co | Gdzie |
+|---|---|
+| Książki startowe | `js/books.js` (bibliotekarz może też edytować katalog w „Moje konto” → „Książki”) |
+| Godziny otwarcia, wydarzenia | tablice `HOURS` i `EVENTS` w `index.html` |
+| Aktualności | tablica `NEWS` w `index.html` – **wpisy są przykładowe, podmień je na prawdziwe** |
+| Pasek ogłoszeń | tablica `TICKER` w `index.html` |
+| Hasła w nagłówku | tablica `PHRASES` w `index.html` |
+| Cytaty, ciekawostki, polecane dla klas | tablice `QUOTES`, `FACTS`, `RECS` w `index.html` |
+| Strona patrona | `patron.html` |
+| Kontakt | sekcja „Kontakt” w `index.html` i stopka każdej strony |
+
+Limity wypożyczeń (3 książki, 21/14 dni, jedna prolongata o 14 dni) są na początku `js/app.js`.

@@ -26,8 +26,8 @@
     <nav class="site-nav" id="site-nav" aria-label="Główna nawigacja">
       <a href="index.html">Start</a>
       <a href="katalog.html">Katalog</a>
-      <a href="index.html#wydarzenia">Wydarzenia</a>
-      <a href="index.html#godziny">Godziny</a>
+      <a href="index.html#aktualnosci">Aktualności</a>
+      <a href="patron.html">Patron</a>
       <a href="index.html#faq">Pytania</a>
       <a href="index.html#kontakt">Kontakt</a>
       <div id="nav-auth"></div>
@@ -40,7 +40,7 @@
       <div class="section-head stagger">
         <p class="eyebrow">Katalog</p>
         <h1>Znajdź swoją książkę</h1>
-        <p class="muted" id="catalog-hint">Kliknij okładkę, aby zobaczyć opis. Zaloguj się, aby rezerwować i dodawać do ulubionych.</p>
+        <p class="muted" id="catalog-hint">Najedź na książkę, aby uchylić okładkę, i kliknij, aby zobaczyć opis. Zaloguj się, aby rezerwować i dodawać do ulubionych.</p>
       </div>
       <div class="toolbar">
         <input type="search" id="q" placeholder="Szukaj po tytule lub autorze…  (skrót: /)" aria-label="Szukaj">
@@ -61,6 +61,7 @@
           <span class="count" id="count" aria-live="polite"></span>
         </div>
       </div>
+      <p class="cat-desc" id="cat-desc"></p>
       <div class="grid" id="books"></div>
       <div class="empty" id="empty" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
@@ -76,10 +77,11 @@
       <div>
         <h4>Biblioteka SP nr 6</h4>
         <p>Szkoła Podstawowa Nr 6 im. Michała Elwiro Andriollego.<br>Czytamy, odkrywamy, rozmawiamy o książkach.</p>
+        <p style="font-family:var(--serif);font-style:italic">„Książka to przyjaciel, który nigdy nie zawodzi.”</p>
       </div>
       <div>
         <h4>Na skróty</h4>
-        <ul><li><a href="katalog.html">Katalog książek</a></li><li><a href="index.html#godziny">Godziny otwarcia</a></li><li><a href="index.html#regulamin">Regulamin</a></li><li><a href="konto.html">Moje konto</a></li></ul>
+        <ul><li><a href="katalog.html">Katalog książek</a></li><li><a href="index.html#jak">Jak wypożyczyć?</a></li><li><a href="index.html#godziny">Godziny otwarcia</a></li><li><a href="index.html#regulamin">Regulamin</a></li><li><a href="patron.html">Nasz patron</a></li><li><a href="index.html#rodzice">Dla rodziców</a></li><li><a href="konto.html">Moje konto</a></li></ul>
       </div>
       <div>
         <h4>Kontakt</h4>
@@ -121,6 +123,13 @@ const SORTS = {
   avail: (a, b) => available(b) - available(a),
 };
 
+const CAT_DESC = {
+  "": "Wszystkie książki z naszej biblioteki. Kliknij okładkę, aby przeczytać opis, sprawdzić liczbę wolnych egzemplarzy i zarezerwować książkę.",
+  "lektura-1-3": "Pierwsze samodzielne lektury – krótkie, zabawne i pełne ciepła historie dla najmłodszych czytelników.",
+  "lektura-4-6": "Przygody, przyjaźń i fantazja. Lektury, które uczą odwagi i rozbudzają wyobraźnię.",
+  "lektura-7-8": "Klasyka polskiej i światowej literatury – lektury obowiązkowe, które warto znać przed egzaminem ósmoklasisty.",
+  "popularne": "Najchętniej wypożyczane książki spoza listy lektur. Nowości oznaczamy specjalną etykietą.",
+};
 let ctx = makeCtx(null);
 function render() {
   const term = norm(q.value.trim());
@@ -130,6 +139,8 @@ function render() {
     (!onlyAvail.checked || available(b) > 0) &&
     (!onlyFav.checked || ctx.favs.has(b.id))
   ).sort(SORTS[sort.value]);
+  const cd = $("cat-desc");
+  if (cd.dataset.cat !== cat) { cd.dataset.cat = cat; cd.textContent = CAT_DESC[cat] || ""; cd.style.animation = "none"; void cd.offsetWidth; cd.style.animation = ""; }
   grid.innerHTML = list.map((b, i) => bookCard(b, ctx, i)).join("");
   empty.hidden = list.length > 0;
   count.textContent = `${list.length} z ${BOOKS.length}`;
