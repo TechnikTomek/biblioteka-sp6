@@ -49,3 +49,17 @@ Wszystkie teksty są w plikach HTML – można je zmieniać w zwykłym edytorze 
 | Kontakt | sekcja „Kontakt” w `index.html` i stopka każdej strony |
 
 Limity wypożyczeń (3 książki, 21/14 dni, jedna prolongata o 14 dni) są na początku `js/app.js`.
+
+## Synchronizacja z Librus e-biblioteką
+
+Librus nie udostępnia publicznego API, a strona działa bez serwera (GitHub Pages), więc nie da się połączyć z e-biblioteką automatycznie. Synchronizacja odbywa się przez plik:
+
+1. W e-bibliotece Librus wyeksportuj katalog do pliku (Excel lub CSV) albo skopiuj tabelę z listą książek.
+2. Zaloguj się jako bibliotekarz → **Moje konto → 🔄 Librus** → upuść plik albo wklej tabelę.
+3. Sprawdź dopasowanie kolumn i podgląd zmian, a potem kliknij **Synchronizuj katalog**.
+   - Egzemplarze tej samej książki (np. wiersz na numer inwentarza) są sumowane.
+   - Książki dopasowywane są po ISBN, a gdy go brak, po tytule i nazwisku autora.
+   - Opcja **Pełna synchronizacja** usuwa książki, których nie ma w pliku. Wypożyczonych i zarezerwowanych nie usuwa.
+4. Kliknij **Pobierz katalog do publikacji** i wgraj plik `katalog-data.js` do folderu `js/` w repozytorium. Wtedy nowy katalog zobaczą wszyscy.
+
+Obsługiwane formaty: CSV, TSV (kodowanie UTF-8 lub Windows-1250), XLS, XLSX, ODS, JSON i HTML.

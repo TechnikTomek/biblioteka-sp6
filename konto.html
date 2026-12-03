@@ -78,9 +78,10 @@
 <script type="module">
 import { userPromise, myReservations, allReservations, cancelReservation, getFavorites, toggleFavorite, pickupDeadline,
   myLoans, myHistory, activeLoans, allLoans, renewLoan, returnLoan, lendBook, canRenew, daysLeft, isOverdue, loanDays, readers,
-  addBook, updateBook, deleteBook, available, loanedCount, reservedCount,
+  addBook, updateBook, deleteBook, available, loanedCount, reservedCount, applyImport, syncHistory,
   resetDemo, esc, fmtDate, fmtShort, initials, toast, countUp, MAX_RESERVATIONS, MAX_LOANS, LOAN_DAYS, LOAN_DAYS_LEKTURA, RENEW_DAYS } from "./js/app.js";
-import { BOOKS, CATEGORIES, findBook } from "./js/books.js";
+import { BOOKS, CATEGORIES, findBook, catalogModule } from "./js/books.js";
+import { FIELDS, readFile, parseDelimited, htmlRows, detectColumns, hasHeader, toBooks, diff } from "./js/librus-import.js";
 import { coverColor, book3d, tiltFollow } from "./js/ui.js";
 
 const $ = (id) => document.getElementById(id);
@@ -125,6 +126,7 @@ const TABS = LIB
      ["rezerwacje", "Rezerwacje", () => allReservations().length],
      ["ksiazki", "Książki", () => BOOKS.length],
      ["czytelnicy", "Czytelnicy", () => readers().length],
+     ["librus", "🔄 Librus"],
      ["profil", "Profil"]]
   : [["wypozyczenia", "Wypożyczenia", () => myLoans(user).length, () => myLoans(user).filter(isOverdue).length],
      ["rezerwacje", "Rezerwacje", () => myReservations(user).length],
@@ -201,7 +203,7 @@ const VIEWS = {
     const favs = getFavorites(user).map(book);
     return favs.length ? `<div class="loan-cards">${favs.map((b, i) => `<article class="card loan-card" style="animation-delay:${i * 0.07}s">
       <div class="b3-stage">${book3d(b, { w: 64, h: 92, d: 12, cls: "b3-sm" })}</div>
-      <div><h3>${esc(b.title)}</h3><div class="muted" style="font-size:.88rem;margin-bottom:12px">${esc(b.author)} · ${b.year}</div>
+      <div><h3>${esc(b.title)}</h3><div class="muted" style="font-size:.88rem;margin-bottom:12px">${esc(b.author)}${b.year ? " · " + b.year : ""}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-small" href="katalog.html?ksiazka=${b.id}">Zobacz</a><button class="btn btn-small btn-ghost" data-unfav="${b.id}">Usuń</button></div></div></article>`).join("")}</div>`
       : `<div class="empty"><p>Kliknij ♡ przy książce w katalogu, aby dodać ją tutaj.</p></div>`;
   },
@@ -217,6 +219,7 @@ const VIEWS = {
   },
   ksiazki: () => libBooks(),
   czytelnicy: () => libReaders(),
+  librus: () => libSync(),
 };
 
 // ---------- Widoki bibliotekarza ----------
@@ -258,7 +261,7 @@ function libBooks() {
     <button class="btn" id="add-book" type="button">＋ Dodaj książkę</button></div>
     <div class="table-wrap"><table class="data"><thead><tr><th>Książka</th><th>Rok</th><th>Kategoria</th><th>Egz.</th><th>Wypoż.</th><th>Rez.</th><th>Wolne</th><th></th></tr></thead><tbody>
     ${list.map((b, i) => `<tr style="animation-delay:${Math.min(i, 12) * 0.03}s"><td><div class="t-title">${mini(b)}<span>${esc(b.title)}<br><small class="muted">${esc(b.author)}</small></span></div></td>
-      <td>${b.year}</td><td>${esc(CATEGORIES[b.category])}${b.isNew ? ' <span class="tag new">Nowość</span>' : ""}</td><td>${b.copies}</td><td>${loanedCount(b.id)}</td><td>${reservedCount(b.id)}</td>
+      <td>${b.year || "—"}</td><td>${esc(CATEGORIES[b.category])}${b.isNew ? ' <span class="tag new">Nowość</span>' : ""}</td><td>${b.copies}</td><td>${loanedCount(b.id)}</td><td>${reservedCount(b.id)}</td>
       <td><strong style="color:${available(b) ? "var(--ok)" : "var(--err)"}">${available(b)}</strong></td>
       <td><div class="acts"><button class="btn btn-small btn-ghost" data-edit="${b.id}">Edytuj</button><button class="btn btn-small btn-ghost" data-del="${b.id}" aria-label="Usuń ${esc(b.title)}">🗑</button></div></td></tr>`).join("")}
     </tbody></table></div>`;
@@ -271,6 +274,127 @@ function libReaders() {
       return `<tr class="${late ? "late" : ""}" style="animation-delay:${i * 0.04}s"><td><div class="t-title"><span class="avatar" style="background:var(--accent);color:var(--accent-ink)">${esc(initials(r.name))}</span>${esc(r.name)}</div></td><td>${esc(r.klasa || "—")}</td><td>${esc(r.email)}</td>
       <td>${act.length}</td><td>${late ? `<span class="status late">${late}</span>` : "0"}</td><td>${res.filter((x) => x.email === r.email).length}</td><td>${mine.filter((l) => l.returned).length}</td></tr>`; }).join("")}
     </tbody></table></div>`;
+}
+
+// ---------- Synchronizacja z Librus e-biblioteką ----------
+// Przykładowy eksport (wiersz = egzemplarz), żeby można było wypróbować import bez pliku.
+const SAMPLE = `Nr inwentarza;Sygnatura;Tytuł;Autor;Wydawnictwo;Rok wydania;ISBN;Dział
+${Array.from({ length: 14 }, (_, i) => `${1021 + i};821.162.1 MIC;Pan Tadeusz, czyli Ostatni zajazd na Litwie;Mickiewicz, Adam;Greg;2019;9788373271234;Lektury kl. 7-8`).join("\n")}
+1150;821.111 TOL;Hobbit, czyli tam i z powrotem;Tolkien, J.R.R.;Iskry;2012;9788324403868;Lektury kl. 4-6
+1310;821.162.1 MAK;Szelmostwa Lisa Witalisa;Brzechwa, Jan;Siedmioróg;2018;9788377911235;Lektury kl. 1-3
+1311;821.162.1 MAK;Szelmostwa Lisa Witalisa;Brzechwa, Jan;Siedmioróg;2018;9788377911235;Lektury kl. 1-3
+1312;821.162.1 MAK;Szelmostwa Lisa Witalisa;Brzechwa, Jan;Siedmioróg;2018;9788377911235;Lektury kl. 1-3
+1402;821.162.1 SZK;Akademia pana Kleksa;Brzechwa, Jan;Greg;2020;;Lektury kl. 4-6
+1520;821.162.1 KOS;Felix, Net i Nika oraz Teoretycznie Możliwa Katastrofa;Kosik, Rafał;Powergraph;2005;9788361187011;Beletrystyka
+1521;821.162.1 KOS;Felix, Net i Nika oraz Teoretycznie Możliwa Katastrofa;Kosik, Rafał;Powergraph;2005;9788361187011;Beletrystyka
+1630;821.111 RIO;Percy Jackson i bogowie olimpijscy. Złodziej pioruna;Riordan, Rick;Galeria Książki;2020;9788364297823;Beletrystyka
+1701;821.162.1 KOR;Detektyw Pozytywka;Kasdepke, Grzegorz;Nasza Księgarnia;2016;9788310130012;Lektury kl. 1-3
+1702;;Mikołajek;Goscinny, René;Znak;2014;9788324031047;Lektury kl. 4-6
+1703;;Mikołajek;Goscinny, René;Znak;2014;9788324031047;Lektury kl. 4-6
+1801;;;Sienkiewicz, Henryk;;;;`;
+
+let sync = null; // { name, rows, header, map, fallback, removeMissing, markNew, result }
+function loadRows(rows, name) {
+  if (!rows.length) throw new Error("Nie znaleziono żadnych wierszy w danych.");
+  const header = hasHeader(rows);
+  sync = { name, rows, header, map: header ? detectColumns(rows[0]) : { title: 0, author: 1 }, fallback: "popularne", removeMissing: false, markNew: false, result: null };
+  render();
+  $("sync-step2")?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function syncPlan() {
+  const { books, errors } = toBooks(sync.rows, sync.map, { header: sync.header, fallbackCategory: sync.fallback });
+  return { books, errors, plan: diff(BOOKS, books) };
+}
+
+function libSync() {
+  const hist = syncHistory();
+  return `<div class="sync">
+    <div class="card sync-intro">
+      <div class="sync-logo" aria-hidden="true"><span>📚</span><i></i><span>🌐</span></div>
+      <div>
+        <h2>Synchronizacja z Librus e-biblioteką</h2>
+        <p>Przenieś cały księgozbiór z e-biblioteki do katalogu na stronie. Książki, które już są, zostaną zaktualizowane (egzemplarze, rok, ISBN, sygnatura), nowe – dopisane, a egzemplarze tej samej książki zsumowane.</p>
+        <ol class="sync-steps">
+          <li><strong>Wyeksportuj katalog</strong> w e-bibliotece Librus do pliku (Excel lub CSV) – albo zaznacz i skopiuj tabelę z listą książek.</li>
+          <li><strong>Wczytaj plik</strong> poniżej i sprawdź podgląd: co dojdzie, co się zmieni.</li>
+          <li><strong>Synchronizuj</strong>, a potem <strong>opublikuj</strong> katalog, żeby zobaczyli go wszyscy uczniowie.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="sync-grid">
+      <label class="drop" id="drop" tabindex="0">
+        <input type="file" id="sync-file" accept=".csv,.tsv,.txt,.xls,.xlsx,.ods,.json,.html,.htm" hidden>
+        <span class="drop-ico" aria-hidden="true">⬆</span>
+        <strong>Upuść tu plik z eksportu</strong>
+        <span class="muted">albo kliknij, by go wybrać · CSV, Excel (XLS/XLSX), ODS, JSON, HTML</span>
+      </label>
+      <div class="card paste-box">
+        <label for="sync-paste"><strong>…albo wklej tabelę</strong> <span class="muted">skopiowaną z e-biblioteki lub Excela</span></label>
+        <textarea id="sync-paste" rows="5" placeholder="Tytuł	Autor	Rok wydania	ISBN&#10;Pan Tadeusz	Adam Mickiewicz	2019	978…"></textarea>
+        <div class="acts"><button class="btn btn-small" id="paste-go" type="button">Wczytaj wklejone</button><button class="btn btn-small btn-ghost" id="sample-go" type="button">Wypróbuj na przykładzie</button></div>
+      </div>
+    </div>
+    <div id="sync-step2">${sync ? syncStep2() : ""}</div>
+    <div class="card publish-box">
+      <div><h3>🌍 Opublikuj katalog dla wszystkich</h3>
+      <p class="muted">Zmiany w katalogu zapisują się w tej przeglądarce. Żeby uczniowie zobaczyli je na swoich telefonach i komputerach, pobierz plik <code>katalog-data.js</code> i wgraj go na GitHubie do folderu <code>js</code> (zastąp stary plik). Po minucie strona pokaże nowy katalog każdemu.</p></div>
+      <div class="acts"><button class="btn" id="publish-dl" type="button">⬇ Pobierz katalog do publikacji (${plural(BOOKS.length, "książka", "książki", "książek")})</button>
+      <a class="btn btn-ghost" href="https://github.com/TechnikTomek/biblioteka-sp6/upload/main/js" target="_blank" rel="noopener">Otwórz GitHub ↗</a></div>
+    </div>
+    ${hist.length ? `<h3 style="margin-top:28px">Historia synchronizacji</h3><div class="table-wrap"><table class="data"><thead><tr><th>Kiedy</th><th>Źródło</th><th>Kto</th><th>Nowe</th><th>Zmienione</th><th>Usunięte</th><th>Razem w katalogu</th></tr></thead><tbody>
+      ${hist.map((h, i) => `<tr style="animation-delay:${i * 0.04}s"><td>${fmtDate(h.at)}, ${new Date(h.at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })}</td><td>${esc(h.source)}</td><td>${esc(h.by)}</td><td>+${h.added}</td><td>${h.updated}</td><td>${h.removed ? "−" + h.removed : "0"}</td><td>${h.total}</td></tr>`).join("")}
+    </tbody></table></div>` : ""}
+  </div>`;
+}
+
+function syncStep2() {
+  if (sync.result) {
+    const r = sync.result;
+    return `<div class="card sync-done">
+      <div class="done-ico" aria-hidden="true">✓</div>
+      <div><h3>Katalog zsynchronizowany!</h3>
+      <p>Dodano <strong>${plural(r.added, "nową książkę", "nowe książki", "nowych książek")}</strong>, zaktualizowano <strong>${r.updated}</strong>${r.removed ? `, usunięto <strong>${r.removed}</strong>` : ""}. W katalogu jest teraz ${plural(BOOKS.length, "książka", "książki", "książek")}.</p>
+      ${[...r.kept, ...r.skipped].length ? `<details><summary>Uwagi (${r.kept.length + r.skipped.length})</summary><ul class="muted">${[...r.kept, ...r.skipped].map((x) => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}
+      <div class="acts" style="margin-top:12px"><a class="btn btn-small" href="katalog.html">Zobacz katalog</a><button class="btn btn-small btn-ghost" type="button" id="sync-again">Wczytaj kolejny plik</button></div></div>
+    </div>`;
+  }
+  const cols = sync.header ? sync.rows[0] : sync.rows[0].map((_, i) => `Kolumna ${i + 1}`);
+  const { books, errors, plan } = syncPlan();
+  const sel = (f) => `<select data-map="${f}" aria-label="Kolumna: ${FIELDS[f].label}"><option value="">— brak —</option>${cols.map((c, i) => `<option value="${i}" ${sync.map[f] === i ? "selected" : ""}>${esc(c || `Kolumna ${i + 1}`)}</option>`).join("")}</select>`;
+  const status = (k, t) => `<span class="status ${k}">${t}</span>`;
+  const rows = [
+    ...plan.add.map((b) => ({ b, st: status("ok", "nowa") })),
+    ...plan.update.map((u) => ({ b: { ...u.book, ...u.incoming }, st: status("soon", "zmiana: " + esc(u.changes.join(", "))) })),
+    ...plan.same.map((u) => ({ b: u.book, st: status("", "bez zmian") })),
+  ];
+  return `<div class="card sync-map">
+      <div class="sync-file-name"><span>📄 ${esc(sync.name)}</span><span class="muted">${plural(sync.rows.length - (sync.header ? 1 : 0), "wiersz", "wiersze", "wierszy")} → ${plural(books.length, "tytuł", "tytuły", "tytułów")}</span></div>
+      <h3>Dopasowanie kolumn</h3>
+      <p class="muted">Rozpoznałem kolumny po nagłówkach. Popraw, jeśli coś się nie zgadza. Gdy pliku nie ma kolumny z liczbą egzemplarzy, liczę wiersze z tym samym tytułem (np. numery inwentarza).</p>
+      <div class="map-grid">${Object.keys(FIELDS).map((f) => `<div class="field" style="margin:0"><label>${FIELDS[f].label}${f === "title" ? " *" : ""}</label>${sel(f)}</div>`).join("")}
+        <div class="field" style="margin:0"><label for="sync-fallback">Kategoria, gdy nie wiadomo</label><select id="sync-fallback">${Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}" ${k === sync.fallback ? "selected" : ""}>${v}</option>`).join("")}</select></div>
+      </div>
+      <label class="check"><input type="checkbox" id="sync-header" ${sync.header ? "checked" : ""}> Pierwszy wiersz to nagłówki</label>
+    </div>
+    <div class="sync-sum">
+      <div class="sum add"><strong data-count="${plan.add.length}">0</strong><span>nowe książki</span></div>
+      <div class="sum upd"><strong data-count="${plan.update.length}">0</strong><span>do aktualizacji</span></div>
+      <div class="sum same"><strong data-count="${plan.same.length}">0</strong><span>bez zmian</span></div>
+      <div class="sum miss"><strong data-count="${plan.missing.length}">0</strong><span>nie ma w pliku</span></div>
+      ${errors.length ? `<div class="sum err"><strong data-count="${errors.length}">0</strong><span>pominięte wiersze</span></div>` : ""}
+    </div>
+    ${errors.length ? `<details class="muted" style="margin-bottom:12px"><summary>Pominięte wiersze</summary>${errors.slice(0, 30).map((e) => `wiersz ${e.row}: ${e.reason}`).join(" · ")}</details>` : ""}
+    ${rows.length ? `<div class="table-wrap sync-preview"><table class="data"><thead><tr><th>Książka</th><th>Rok</th><th>ISBN / sygnatura</th><th>Kategoria</th><th>Egz.</th><th>Status</th></tr></thead><tbody>
+      ${rows.slice(0, 80).map(({ b, st }, i) => `<tr style="animation-delay:${Math.min(i, 14) * 0.03}s"><td><div class="t-title">${mini(b.id ? b : { id: b.title, title: b.title })}<span>${esc(b.title)}<br><small class="muted">${esc(b.author)}</small></span></div></td>
+        <td>${b.year || "—"}</td><td><small>${esc(b.isbn || "")}${b.isbn && b.signature ? "<br>" : ""}${esc(b.signature || "")}</small></td><td>${esc(CATEGORIES[b.category] || "")}</td><td>${b.copies}</td><td>${st}</td></tr>`).join("")}
+    </tbody></table></div>${rows.length > 80 ? `<p class="muted">…i ${rows.length - 80} więcej.</p>` : ""}` : `<div class="empty"><p>Nie rozpoznano żadnej książki – wybierz kolumnę z tytułem.</p></div>`}
+    <div class="card sync-go">
+      <label class="check"><input type="checkbox" id="sync-new" ${sync.markNew ? "checked" : ""}> Oznacz dodane książki jako „Nowość”</label>
+      <label class="check"><input type="checkbox" id="sync-remove" ${sync.removeMissing ? "checked" : ""}> Pełna synchronizacja: usuń z katalogu strony ${plural(plan.missing.length, "książkę", "książki", "książek")}, których nie ma w pliku <span class="muted">(wypożyczone i zarezerwowane zostaną)</span></label>
+      <div class="acts"><button class="btn" id="sync-run" type="button" ${plan.add.length + plan.update.length + (sync.removeMissing ? plan.missing.length : 0) ? "" : "disabled"}>🔄 Synchronizuj katalog</button><button class="btn btn-ghost" id="sync-cancel" type="button">Anuluj</button></div>
+      <div class="sync-bar" hidden><i></i></div>
+    </div>`;
 }
 
 // ---------- Edytor książki ----------
@@ -288,7 +412,7 @@ function openEditor(id) {
         <div class="form-grid">
           <div class="field wide"><label for="ed-title">Tytuł</label><input id="ed-title" name="title" value="${esc(b.title)}" required></div>
           <div class="field wide"><label for="ed-author">Autor</label><input id="ed-author" name="author" value="${esc(b.author)}" required></div>
-          <div class="field"><label for="ed-year">Rok wydania</label><input id="ed-year" name="year" type="number" value="${b.year}"></div>
+          <div class="field"><label for="ed-year">Rok wydania</label><input id="ed-year" name="year" type="number" value="${b.year ?? ""}" placeholder="nieznany"></div>
           <div class="field"><label for="ed-copies">Egzemplarze</label><input id="ed-copies" name="copies" type="number" min="1" value="${b.copies}"></div>
           <div class="field wide"><label for="ed-cat">Kategoria</label><select id="ed-cat" name="category">${Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}" ${k === b.category ? "selected" : ""}>${v}</option>`).join("")}</select></div>
           <div class="field wide"><label for="ed-desc">Opis</label><textarea id="ed-desc" name="desc">${esc(b.desc || "")}</textarea></div>
@@ -329,6 +453,61 @@ const AFTER = {
   ksiazki() {
     $("add-book").onclick = () => openEditor(null);
     $("book-q").oninput = (e) => { bookQuery = e.target.value; const pos = e.target.selectionStart; render(); const i = $("book-q"); i.focus(); i.setSelectionRange(pos, pos); };
+  },
+  librus() {
+    const input = $("sync-file"), drop = $("drop");
+    const take = async (file) => {
+      if (!file) return;
+      drop.classList.add("busy");
+      try { loadRows(await readFile(file), file.name); }
+      catch (err) { drop.classList.remove("busy"); toast("Nie udało się odczytać pliku: " + err.message, "error"); }
+    };
+    input.onchange = () => take(input.files[0]);
+    drop.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } };
+    drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
+    drop.ondragleave = () => drop.classList.remove("over");
+    drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); take(e.dataTransfer.files[0]); };
+    const paste = $("sync-paste");
+    paste.onpaste = (e) => {
+      // tabela skopiowana ze strony przychodzi też jako HTML – wtedy czytamy ją dokładniej
+      const html = e.clipboardData?.getData("text/html");
+      if (html && /<table/i.test(html)) { e.preventDefault(); try { loadRows(htmlRows(html), "tabela wklejona ze strony"); } catch (err) { toast(err.message, "error"); } }
+    };
+    $("paste-go").onclick = () => { try { loadRows(parseDelimited(paste.value), "tekst wklejony"); } catch (err) { toast(err.message, "error"); } };
+    $("sample-go").onclick = () => loadRows(parseDelimited(SAMPLE), "przykładowy eksport z e-biblioteki (dane testowe)");
+    $("publish-dl").onclick = () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([catalogModule()], { type: "text/javascript" }));
+      a.download = "katalog-data.js"; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      toast("⬇ Pobrano katalog-data.js – wgraj go na GitHubie do folderu js.");
+    };
+    document.querySelectorAll(".sync-sum [data-count]").forEach(countUp);
+    if (!sync) return;
+    if (sync.result) { $("sync-again").onclick = () => { sync = null; render(); scrollTo({ top: 0, behavior: "smooth" }); }; return; }
+    document.querySelectorAll("[data-map]").forEach((s) => s.onchange = () => {
+      const f = s.dataset.map;
+      if (s.value === "") delete sync.map[f]; else sync.map[f] = Number(s.value);
+      render();
+    });
+    $("sync-fallback").onchange = (e) => { sync.fallback = e.target.value; render(); };
+    $("sync-header").onchange = (e) => { sync.header = e.target.checked; render(); };
+    $("sync-new").onchange = (e) => { sync.markNew = e.target.checked; };
+    $("sync-remove").onchange = (e) => { sync.removeMissing = e.target.checked; render(); };
+    $("sync-cancel").onclick = () => { sync = null; render(); };
+    $("sync-run").onclick = async () => {
+      if (sync.removeMissing && !confirm("Pełna synchronizacja usunie z katalogu strony książki, których nie ma w pliku. Kontynuować?")) return;
+      const { plan } = syncPlan();
+      const bar = document.querySelector(".sync-bar"); bar.hidden = false;
+      $("sync-run").disabled = true;
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) await bar.firstElementChild.animate([{ width: "0%" }, { width: "100%" }], { duration: 1100, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" }).finished;
+      try {
+        sync.result = applyImport(user, plan, { removeMissing: sync.removeMissing, markNew: sync.markNew, source: sync.name });
+        toast(`🔄 Zsynchronizowano: +${sync.result.added} nowych, ${sync.result.updated} zaktualizowanych`);
+        render();
+        $("sync-step2")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      } catch (err) { toast(err.message, "error"); $("sync-run").disabled = false; }
+    };
   },
   profil() {
     $("reset").onclick = async () => {

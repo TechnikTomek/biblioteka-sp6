@@ -114,7 +114,7 @@ export function initShelf(stage, { featuredId } = {}) {
   function renderInfo(b) {
     info.innerHTML = `<p class="eyebrow">${esc(CATEGORIES[b.category])}${b.isNew ? " · nowość" : ""}</p>
       <h3>${esc(b.title)}</h3>
-      <p class="muted">${esc(b.author)} · ${b.year}</p>
+      <p class="muted">${esc(b.author)}${b.year ? " · " + b.year : ""}</p>
       <p>${esc(b.desc || "")}</p>
       <div class="tags" style="margin-bottom:16px">${availTag(b)}</div>
       <div class="desk-actions">

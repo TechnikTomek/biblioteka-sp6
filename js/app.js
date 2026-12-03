@@ -29,7 +29,7 @@ const store = {
   },
   del(key) { mem.delete(key); try { localStorage.removeItem(key); } catch {} },
 };
-const K = { users: "sp6_users", session: "sp6_session", res: "sp6_reservations", loans: "sp6_loans", fav: "sp6_favorites", seed: "sp6_seed", theme: "sp6_theme" };
+const K = { users: "sp6_users", session: "sp6_session", res: "sp6_reservations", loans: "sp6_loans", fav: "sp6_favorites", seed: "sp6_seed", theme: "sp6_theme", sync: "sp6_sync" };
 const SEED_VERSION = 3;
 
 async function hash(text) {
@@ -239,28 +239,32 @@ export function readers() {
 // ---------- Książki (bibliotekarz) ----------
 const CAT_KEYS = ["lektura-1-3", "lektura-4-6", "lektura-7-8", "popularne"];
 function cleanBook(data) {
+  const yr = data.year === "" || data.year == null ? NaN : Number(data.year);
   const b = {
     title: String(data.title || "").trim().slice(0, 150),
     author: String(data.author || "").trim().slice(0, 100),
-    year: Number(data.year),
+    year: Number.isFinite(yr) ? yr : null,
     category: CAT_KEYS.includes(data.category) ? data.category : "popularne",
     copies: Math.floor(Number(data.copies)),
     isNew: data.isNew === true || data.isNew === "on" || data.isNew === "true",
     desc: String(data.desc || "").trim().slice(0, 600),
     color: /^#[0-9a-f]{6}$/i.test(data.color || "") ? data.color : undefined,
   };
+  for (const f of ["isbn", "signature", "publisher"]) if (data[f]) b[f] = String(data[f]).trim().slice(0, 80);
   if (b.title.length < 2) throw new Error("Podaj tytuł.");
   if (b.author.length < 3) throw new Error("Podaj autora.");
-  if (!Number.isFinite(b.year) || b.year < 1400 || b.year > new Date().getFullYear() + 1) throw new Error("Podaj poprawny rok wydania.");
+  const yearOk = b.year >= 1400 && b.year <= new Date().getFullYear() + 1;
+  if (b.year !== null && !yearOk) throw new Error("Podaj poprawny rok wydania.");
   if (!Number.isFinite(b.copies) || b.copies < 1 || b.copies > 500) throw new Error("Liczba egzemplarzy: od 1 do 500.");
   return b;
 }
 
+const nextBookId = () => "b" + String(Math.max(0, ...BOOKS.map((x) => Number(String(x.id).replace(/\D/g, "")) || 0)) + 1).padStart(2, "0");
+
 export function addBook(user, data) {
   if (user.role !== "bibliotekarz") throw new Error("Brak uprawnień.");
   const b = cleanBook(data);
-  const n = Math.max(0, ...BOOKS.map((x) => Number(String(x.id).replace(/\D/g, "")) || 0)) + 1;
-  const book = { id: "b" + String(n).padStart(2, "0"), ...b };
+  const book = { id: nextBookId(), ...b };
   BOOKS.push(book);
   saveBooks();
   return book;
@@ -290,6 +294,42 @@ export function deleteBook(user, id) {
   for (const k of Object.keys(fav)) fav[k] = fav[k].filter((x) => x !== id);
   store.set(K.fav, fav);
 }
+
+// ---------- Synchronizacja z Librus e-biblioteką ----------
+/**
+ * plan: wynik diff() z librus-import.js. Dodaje nowe książki, aktualizuje istniejące
+ * (egzemplarze, rok, ISBN, sygnatura) i – przy pełnej synchronizacji – usuwa te,
+ * których nie ma w pliku (z wyjątkiem wypożyczonych i zarezerwowanych).
+ */
+export function applyImport(user, plan, { removeMissing = false, markNew = false, source = "plik" } = {}) {
+  if (user.role !== "bibliotekarz") throw new Error("Brak uprawnień.");
+  const log = { added: 0, updated: 0, removed: 0, kept: [], skipped: [] };
+  for (const inc of plan.add) {
+    try { BOOKS.push({ id: nextBookId(), ...cleanBook({ ...inc, isNew: markNew }) }); log.added++; }
+    catch (e) { log.skipped.push(`${inc.title}: ${e.message}`); }
+  }
+  for (const { book, incoming } of plan.update) {
+    const busy = loanedCount(book.id) + reservedCount(book.id);
+    book.copies = Math.max(incoming.copies, busy);
+    if (incoming.copies < busy) log.kept.push(`${book.title}: zostawiono ${busy} egz. (wypożyczone/zarezerwowane)`);
+    for (const f of ["year", "isbn", "signature", "publisher"]) if (incoming[f]) book[f] = incoming[f];
+    if (!book.desc && incoming.desc) book.desc = incoming.desc;
+    log.updated++;
+  }
+  if (removeMissing) {
+    for (const b of plan.missing) {
+      if (loanedCount(b.id) || reservedCount(b.id)) { log.kept.push(`${b.title}: nie usunięto (wypożyczona lub zarezerwowana)`); continue; }
+      const i = BOOKS.indexOf(b);
+      if (i >= 0) { BOOKS.splice(i, 1); log.removed++; }
+    }
+  }
+  saveBooks();
+  const hist = store.get(K.sync, []);
+  hist.unshift({ at: new Date().toISOString(), by: user.name, source, added: log.added, updated: log.updated, removed: log.removed, total: BOOKS.length });
+  store.set(K.sync, hist.slice(0, 10));
+  return log;
+}
+export const syncHistory = () => store.get(K.sync, []);
 
 // ---------- Ulubione ----------
 export const getFavorites = (user) => (user ? (store.get(K.fav, {})[user.email] || []).filter((id) => findBook(id)) : []);

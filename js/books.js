@@ -1,8 +1,12 @@
 // Katalog książek.
 // DEFAULT_BOOKS to zbiór startowy. Bibliotekarz może dodawać, edytować i usuwać książki
 // w panelu „Moje konto” – zmiany zapisują się w przeglądarce (klucz sp6_books).
+// Gdy w js/katalog-data.js jest opublikowany katalog (np. zsynchronizowany z Librus e-biblioteką),
+// zastępuje on zbiór startowy u wszystkich odwiedzających.
 // category: "lektura-1-3" | "lektura-4-6" | "lektura-7-8" | "popularne"
-export const DEFAULT_BOOKS = [
+import { CATALOG, CATALOG_STAMP } from "./katalog-data.js";
+
+const STARTER_BOOKS = [
   { id: "b01", title: "Pan Tadeusz", author: "Adam Mickiewicz", year: 1834, category: "lektura-7-8", copies: 12, isNew: false,
     desc: "Epopeja narodowa o życiu szlachty na Litwie w latach 1811–1812 – spór o zamek, polowania, uczty i miłość Tadeusza i Zosi. Naszego patrona, Michała Elwiro Andriollego, znamy właśnie z ilustracji do tego dzieła." },
   { id: "b02", title: "W pustyni i w puszczy", author: "Henryk Sienkiewicz", year: 1911, category: "lektura-4-6", copies: 8, isNew: false,
@@ -49,6 +53,8 @@ export const DEFAULT_BOOKS = [
     desc: "Rezolutna, rudowłosa sierota trafia na Wyspę Księcia Edwarda i podbija serca mieszkańców Avonlea." },
 ];
 
+export const DEFAULT_BOOKS = CATALOG.length ? CATALOG : STARTER_BOOKS;
+
 export const CATEGORIES = {
   "lektura-1-3": "Lektury kl. 1–3",
   "lektura-4-6": "Lektury kl. 4–6",
@@ -56,9 +62,14 @@ export const CATEGORIES = {
   "popularne": "Popularne",
 };
 
-const KEY = "sp6_books";
+const KEY = "sp6_books", STAMP_KEY = "sp6_books_stamp";
 function load() {
   try {
+    // Opublikowano nowszy katalog – lokalna kopia jest nieaktualna.
+    if ((localStorage.getItem(STAMP_KEY) || "") !== CATALOG_STAMP) {
+      localStorage.removeItem(KEY);
+      localStorage.setItem(STAMP_KEY, CATALOG_STAMP);
+    }
     const v = JSON.parse(localStorage.getItem(KEY));
     if (Array.isArray(v) && v.length) return v;
   } catch {}
@@ -78,3 +89,14 @@ export function resetBooks() {
 }
 
 export const findBook = (id) => BOOKS.find((b) => b.id === id);
+
+/** Zawartość pliku js/katalog-data.js z obecnym katalogiem – do opublikowania na GitHubie. */
+export function catalogModule() {
+  const stamp = new Date().toISOString();
+  return `// Katalog biblioteki opublikowany z panelu bibliotekarza (${stamp}).
+// Ten plik zastępuje zbiór startowy u wszystkich odwiedzających stronę.
+// Aby wrócić do zbioru startowego, ustaw: export const CATALOG = [];
+export const CATALOG_STAMP = ${JSON.stringify(stamp)};
+export const CATALOG = ${JSON.stringify(BOOKS, null, 1)};
+`;
+}

@@ -89,7 +89,7 @@ export function bookCard(b, ctx = { user: null, reserved: new Set(), favs: new S
   return `<article class="book card-book reveal" style="--d:${Math.min(i, 8) * 0.05}s">
     <div class="b3-stage" data-open="${b.id}" role="button" tabindex="0" aria-label="Szczegóły: ${esc(b.title)}">${book3d(b)}</div>
     <div class="tags"><span class="tag">${esc(CATEGORIES[b.category])}</span>${b.isNew ? '<span class="tag new">Nowość</span>' : ""}${availTag(b)}</div>
-    <div><div class="book-title">${esc(b.title)}</div><div class="book-meta">${esc(b.author)} · ${b.year}</div></div>
+    <div><div class="book-title">${esc(b.title)}</div><div class="book-meta">${esc(b.author)}${b.year ? " · " + b.year : ""}</div></div>
     <div class="book-actions">${reserveButton(b, ctx)}${fav}</div>
   </article>`;
 }
@@ -115,7 +115,7 @@ export function wireBooks(container, ctx, rerender) {
           <h2 style="margin-bottom:.2em">${esc(b.title)}</h2>
           <p class="muted" style="margin-bottom:.4em">${esc(b.author)}</p>
           <p>${esc(b.desc || "")}</p>
-          <dl><dt>Rok wydania</dt><dd>${b.year}</dd><dt>Egzemplarze</dt><dd>${b.copies} (wolne: ${available(b)})</dd><dt>Wypożyczenie</dt><dd>${loanDays(b)} dni</dd><dt>Sygnatura</dt><dd>SP6/${b.id.toUpperCase()}</dd></dl>
+          <dl><dt>Rok wydania</dt><dd>${b.year || "—"}</dd><dt>Egzemplarze</dt><dd>${b.copies} (wolne: ${available(b)})</dd><dt>Wypożyczenie</dt><dd>${loanDays(b)} dni</dd><dt>Sygnatura</dt><dd>${esc(b.signature || "SP6/" + b.id.toUpperCase())}</dd>${b.isbn ? `<dt>ISBN</dt><dd>${esc(b.isbn)}</dd>` : ""}${b.publisher ? `<dt>Wydawnictwo</dt><dd>${esc(b.publisher)}</dd>` : ""}</dl>
           <div class="book-actions">${reserveButton(b, ctx)}${ctx.user ? `<button class="fav ${ctx.favs.has(b.id) ? "on" : ""}" data-fav="${b.id}" aria-label="Ulubione">${HEART}</button>` : ""}</div>
         </div>
       </div>`;
